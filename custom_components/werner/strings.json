@@ -38,6 +38,8 @@
           "grid_power": "Grid power",
           "grid_energy": "Grid meter reading",
           "pv_power": "Solar power",
+          "pv_modules": "Individual solar modules (optional)",
+          "home_power": "Home consumption now",
           "pv_kwp": "Solar system size",
           "battery_soc": "Battery level",
           "vehicle_name": "Car name",
@@ -52,7 +54,9 @@
           "grid_power": "Current power from the grid, e.g. from the power meter.",
           "pv_kwp": "Peak power of the balcony or rooftop system, for the solar estimate.",
           "charge_mode": "The charging mode select of the charging point, e.g. from evcc.",
-          "signal_url": "Leave empty: Werner finds the Signal Messenger app by itself. Otherwise e.g. http://app-name:8080."
+          "signal_url": "Leave empty: Werner finds the Signal Messenger app by itself. Otherwise e.g. http://app-name:8080.",
+          "pv_modules": "Power per module, e.g. the PV1 to PV4 inputs of the storage. Empty: only the total.",
+          "home_power": "What the home uses right now, e.g. from evcc or a helper sensor."
         }
       }
     }

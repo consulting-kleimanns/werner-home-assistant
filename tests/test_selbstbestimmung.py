@@ -205,3 +205,38 @@ async def test_energie_anzeige_selbst_waehlen(hass: HomeAssistant, hass_read_onl
     assert (await ws.receive_json())["success"]
     await run(hass)
     assert "grid_power" not in entry.options
+
+
+async def test_hausverbrauch_und_module(hass: HomeAssistant, hass_read_only_user, hass_read_only_access_token, hass_ws_client, notify_erika) -> None:
+    await _haushalt(hass, hass_read_only_user.id)
+    for n in (1, 2):
+        hass.states.async_set(f"sensor.pv{n}", "40", {"device_class": "power", "unit_of_measurement": "W"})
+    hass.states.async_set("sensor.haus", "250", {"device_class": "power", "unit_of_measurement": "W"})
+    hass.states.async_set("sensor.zaehler", "1234", {"device_class": "energy", "unit_of_measurement": "kWh"})
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    await ws.send_json_auto_id({"type": "werner/resident/add", "person": PERSON, "name": "Erika"})
+    assert (await ws.receive_json())["success"]
+    await run(hass)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+
+    await ws.send_json_auto_id({"type": "werner/energy", "entry_id": entry.entry_id})
+    res = (await ws.receive_json())["result"]
+    assert "sensor.haus" in {c["entity_id"] for c in res["candidates"]["home_power"]}
+    assert res["current"]["pv_modules"] == []
+
+    await ws.send_json_auto_id({"type": "werner/resident/energy", "entry_id": entry.entry_id,
+                                "values": {"home_power": "sensor.haus", "pv_modules": ["sensor.pv1", "sensor.pv2", "sensor.pv1"]}})
+    assert (await ws.receive_json())["success"]
+    await run(hass)
+    assert entry.options["home_power"] == "sensor.haus"
+    assert entry.options["pv_modules"] == ["sensor.pv1", "sensor.pv2"]
+
+    # Ein Zählerstand ist kein Modul
+    await ws.send_json_auto_id({"type": "werner/resident/energy", "entry_id": entry.entry_id, "values": {"pv_modules": ["sensor.zaehler"]}})
+    assert not (await ws.receive_json())["success"]
+
+    # Leer: nur die Summe
+    await ws.send_json_auto_id({"type": "werner/resident/energy", "entry_id": entry.entry_id, "values": {"pv_modules": []}})
+    assert (await ws.receive_json())["success"]
+    await run(hass)
+    assert entry.options["pv_modules"] == []

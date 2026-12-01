@@ -11,7 +11,7 @@
  * können zwischen den Bewohnern umschalten. Alle Werte kommen aus den Entitäten
  * der Integration; was nicht eingerichtet ist, wird ausgeblendet oder zeigt „–“.
  */
-const WERNER_UI_VERSION = '1.1.1';
+const WERNER_UI_VERSION = '1.2.0';
 
 const C = {
   bg: '#F2F2FA', ink: '#0B0620', muted: '#5B5670', line: '#DCD9EE', blue: '#381D92', blueBg: '#E4DEFA', blueInk: '#24105F',
@@ -426,6 +426,7 @@ class WernerMeinZuhause extends HTMLElement {
     }
     const e = this._energy(); const tiles = [];
     if (e.pv_power) tiles.push(`<button type="button" class="tile" data-tab="energie"><span class="l">Sonne liefert</span><span class="v">${fmtW(this._entNum(e.pv_power))}</span><span class="s">gerade</span></button>`);
+    if (e.home_power) tiles.push(`<button type="button" class="tile" data-tab="energie"><span class="l">Haus braucht</span><span class="v">${fmtW(this._entNum(e.home_power))}</span><span class="s">gerade</span></button>`);
     if (e.battery_soc) { const v = this._entNum(e.battery_soc); tiles.push(`<button type="button" class="tile" data-tab="energie"><span class="l">Batterie</span><span class="v">${fmtNum(v, '%')}</span><span class="bar"><span style="width:${v == null ? 0 : Math.max(0, Math.min(100, v))}%"></span></span></button>`); }
     if (e.grid_power) { const v = this._entNum(e.grid_power); tiles.push(`<button type="button" class="tile" data-tab="energie"><span class="l">${v != null && v < 0 ? 'Ins Netz' : 'Aus dem Netz'}</span><span class="v">${fmtW(v == null ? NaN : Math.abs(v))}</span><span class="s">am Zähler</span></button>`); }
     if (e.grid_energy) tiles.push(this._baseMini(true));
@@ -466,6 +467,7 @@ ${this._log === null ? '<div class="muted">Wird geladen …</div>' : log.length 
     if (e.grid_power) minis.push(`<div class="mini"><span class="small">Gerade aus dem Netz</span><span class="v">${fmtW(this._entNum(e.grid_power))}</span></div>`);
     if (e.grid_energy) minis.push(this._baseMini());
     if (e.pv_power) minis.push(`<div class="mini"><span class="small">Sonne gerade</span><span class="v">${fmtW(this._entNum(e.pv_power))}</span></div>`);
+    if (e.home_power) minis.push(`<div class="mini"><span class="small">Haus braucht gerade</span><span class="v">${fmtW(this._entNum(e.home_power))}</span></div>`);
     if (e.battery_soc) minis.push(`<div class="mini"><span class="small">Batterie</span><span class="v">${fmtNum(this._entNum(e.battery_soc), '%')}</span></div>`);
     const kwp = Number(e.pv_kwp) || 0;
     const bestTime = best ? (best.good ? (best.i === 0 ? 'heute' : best.i === 1 ? 'morgen' : best.long) + ' 11–14 Uhr' : 'diese Woche egal') : '–';
@@ -473,6 +475,7 @@ ${this._log === null ? '<div class="muted">Wird geladen …</div>' : log.length 
     if (this._hasCar()) devices.unshift([e.vehicle_name || 'Auto', 'lädt nach Ihrem Lademodus', true]);
     return `<h1>Energie heute</h1>${kwp ? `<div class="muted">Solaranlage mit ${fmtNum(kwp, 'kWp', 1)}.</div>` : ''}
 ${minis.length ? `<div class="grid2">${minis.join('')}</div>` : `<div class="box grey"><div class="txt">Hier können Sie Stromzähler, Solaranlage, Batterie und Auto anzeigen lassen.</div></div>`}
+${this._modulesHtml(e)}
 ${e.grid_energy ? this._baseCard() : ''}
 ${this._chartsHtml()}
 <section aria-label="Die nächsten Tage" style="display:flex;flex-direction:column;gap:10px"><div class="t-l">Die nächsten Tage</div>
@@ -958,6 +961,25 @@ ${li('Sie bestimmen alles selbst: <b>wer</b>, <b>wie</b> und <b>wann</b>. Das st
     try { this._en = await this._h.callWS({ type: 'werner/energy', entry_id: this._r.attributes.entry_id }); } catch (err) { this._en = { error: err.message || String(err) }; }
     this._render(true);
   }
+  /* Einzelne Solarmodule – nur, wenn der Bewohner sie gewählt hat */
+  _modulesHtml(e) {
+    const mods = (e.pv_modules || []).filter((id) => this._h.states[id]);
+    if (!mods.length) return '';
+    const vals = mods.map((id) => this._entNum(id));
+    const max = Math.max(1, ...vals.map((v) => (v == null ? 0 : v)));
+    return `<section class="card" aria-label="Sonne je Modul"><div class="t-m">Sonne je Modul</div>
+${mods.map((id, i) => { const v = vals[i]; const pct = v == null ? 0 : Math.max(0, Math.min(100, (v / max) * 100)); return `<div style="display:flex;align-items:center;gap:12px"><span style="min-width:84px;font-size:17px">Modul ${i + 1}</span><span class="bar" style="flex:1"><span style="width:${pct}%"></span></span><span style="min-width:64px;text-align:right;font-size:18px;font-weight:700">${fmtW(v)}</span></div>`; }).join('')}
+<div class="small">Ein Modul deutlich schwächer als die anderen? Oft liegt Schatten, Schnee oder Laub darauf.</div></section>`;
+  }
+  _modulesSel(e) {
+    const opts = e.candidates.pv_power || []; const cur = new Set(e.current.pv_modules || []);
+    const extra = [...cur].filter((id) => !opts.some((o) => o.entity_id === id)).map((id) => ({ entity_id: id, name: id, area: '' }));
+    const all = [...opts, ...extra];
+    if (!all.length) return '';
+    return `<details class="f" ${cur.size ? 'open' : ''} style="border:1px solid #DCD9EE;border-radius:14px;padding:12px"><summary style="cursor:pointer;min-height:32px">Einzelne Solarmodule anzeigen (freiwillig)</summary>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><div class="small" style="font-weight:400">Haken setzen für jedes Modul, das einzeln erscheinen soll – zum Beispiel PV1 bis PV4 des Speichers. Die Reihenfolge ist Modul 1, 2, 3 …</div>
+${all.map((o) => `<label style="display:flex;align-items:center;gap:10px;font-weight:400"><input type="checkbox" data-mod="${esc(o.entity_id)}" ${cur.has(o.entity_id) ? 'checked' : ''} style="width:24px;height:24px"> ${esc([o.name, o.area, fmtState(this._h.states[o.entity_id])].filter(Boolean).join(' · '))}</label>`).join('')}</div></details>`;
+  }
   _sheetEnergy() {
     const e = this._en;
     let inner = `<div style="font-size:26px;font-weight:700;line-height:1.2">Was die Energie-Anzeige zeigt</div><div class="small">Sie wählen selbst. Hinter jedem Gerät steht der Wert von gerade eben – so erkennen Sie das richtige. „– nicht zeigen –“ blendet ein Feld aus.</div>`;
@@ -966,7 +988,7 @@ ${li('Sie bestimmen alles selbst: <b>wer</b>, <b>wie</b> und <b>wann</b>. Das st
     else {
       const optLabel = (o) => [o.name, o.area, fmtState(this._h.states[o.entity_id])].filter(Boolean).join(' · ');
       const sel = (key, label) => { const opts = e.candidates[key] || []; const cur = e.current[key] || ''; const now = cur ? fmtState(this._h.states[cur]) : ''; return `<label class="f">${label}<select data-f="en_${key}"><option value="">– nicht zeigen –</option>${opts.map((o) => `<option value="${esc(o.entity_id)}" ${cur === o.entity_id ? 'selected' : ''}>${esc(optLabel(o))}</option>`).join('')}${cur && !opts.some((o) => o.entity_id === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : ''}</select>${cur ? `<span class="small" style="font-weight:400">Gerade: ${esc(now)}</span>` : ''}</label>`; };
-      inner += sel('weather', 'Wettervorhersage') + sel('grid_power', 'Strom aus dem Netz (gerade)') + sel('grid_energy', 'Zählerstand (für Verbrauch und Grundverbrauch)') + sel('pv_power', 'Sonnenstrom (gerade)')
+      inner += sel('weather', 'Wettervorhersage') + sel('grid_power', 'Strom aus dem Netz (gerade)') + sel('grid_energy', 'Zählerstand (für Verbrauch und Grundverbrauch)') + sel('pv_power', 'Sonnenstrom (gerade)') + this._modulesSel(e) + sel('home_power', 'Hausverbrauch (gerade)')
         + (e.plane ? '' : `<label class="f">Größe der Solaranlage in kWp (für die Sonnen-Schätzung)<input type="number" inputmode="decimal" step="0.1" min="0" data-f="en_pv_kwp" value="${esc(e.current.pv_kwp || '')}" placeholder="z. B. 1,5"></label>`)
         + this._srcSel('price_entry', 'Strompreis (Diagramm)', e.price_entries || [], 'Nord Pool')
         + `<label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" data-f="en_price_vat" ${e.current.price_vat !== false ? 'checked' : ''} style="width:24px;height:24px"> Mit Mehrwertsteuer (19 %)</label>`
@@ -1022,8 +1044,10 @@ ${li('Sie bestimmen alles selbst: <b>wer</b>, <b>wie</b> und <b>wann</b>. Das st
     return `<label class="f">${esc(label)}<select data-f="en_${key}"><option value="" ${cur === '' ? 'selected' : ''}>Automatisch${list.length === 1 ? ' (' + esc(list[0].title) + ')' : ''}</option>${list.map((o) => `<option value="${esc(o.entry_id)}" ${cur === o.entry_id ? 'selected' : ''}>${esc(o.title)}</option>`).join('')}<option value="off" ${cur === 'off' ? 'selected' : ''}>– nicht zeigen –</option></select></label>`;
   }
   async _saveEnergy() {
-    const keys = ['weather', 'grid_power', 'grid_energy', 'pv_power', 'battery_soc', 'vehicle_soc', 'charge_mode', 'vehicle_name'];
+    const keys = ['weather', 'grid_power', 'grid_energy', 'pv_power', 'home_power', 'battery_soc', 'vehicle_soc', 'charge_mode', 'vehicle_name'];
     const values = {}; keys.forEach((k) => { values[k] = this._val('en_' + k); });
+    const mods = [...this.shadowRoot.querySelectorAll('[data-mod]')];
+    if (mods.length) values.pv_modules = mods.filter((m) => m.checked).map((m) => m.getAttribute('data-mod'));
     if (this._en && (this._en.price_entries || []).length) values.price_entry = this._val('en_price_entry');
     if (this._en && (this._en.pv_forecasts || []).length) values.pv_forecast = this._val('en_pv_forecast');
     const vatEl = this.shadowRoot.querySelector('[data-f="en_price_vat"]'); if (vatEl) values.price_vat = vatEl.checked;

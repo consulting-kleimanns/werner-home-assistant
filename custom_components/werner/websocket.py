@@ -39,6 +39,8 @@ from .const import (
     CONF_PRICE_VAT,
     CONF_PV_FORECAST,
     CONF_PV_KWP,
+    CONF_PV_MODULES,
+    MAX_PV_MODULES,
     CONF_SOURCES,
     CONF_VEHICLE_NAME,
     DEFAULT_BASELOAD,
@@ -432,6 +434,7 @@ def _energy_fits(hass: HomeAssistant, key: str, entity_id: str) -> bool:
         "weather": domain == "weather",
         "grid_power": domain == "sensor" and dc == "power",
         "pv_power": domain == "sensor" and dc == "power",
+        "home_power": domain == "sensor" and dc == "power",
         "grid_energy": domain == "sensor" and dc == "energy",
         "battery_soc": domain == "sensor" and dc == "battery",
         "vehicle_soc": domain == "sensor" and dc == "battery",
@@ -465,6 +468,7 @@ def ws_energy(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     current = {key: entry.options.get(key, "") for key in ENERGY_ENTITY_KEYS}
     current[CONF_PV_KWP] = entry.options.get(CONF_PV_KWP, 0)
     current[CONF_VEHICLE_NAME] = entry.options.get(CONF_VEHICLE_NAME, "")
+    current[CONF_PV_MODULES] = list(entry.options.get(CONF_PV_MODULES) or [])
     current[CONF_PRICE_ENTRY] = entry.options.get(CONF_PRICE_ENTRY, "")
     current[CONF_PRICE_MARKUP] = entry.options.get(CONF_PRICE_MARKUP, 0)
     current[CONF_PRICE_VAT] = entry.options.get(CONF_PRICE_VAT, True)
@@ -492,7 +496,8 @@ def ws_energy(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
         | {vol.Optional(CONF_PV_KWP): vol.All(vol.Coerce(float), vol.Range(min=0, max=100))}
         | {vol.Optional(CONF_PRICE_ENTRY): str, vol.Optional(CONF_PV_FORECAST): str}
         | {vol.Optional(CONF_PRICE_MARKUP): vol.All(vol.Coerce(float), vol.Range(min=0, max=100))}
-        | {vol.Optional(CONF_PRICE_VAT): bool},
+        | {vol.Optional(CONF_PRICE_VAT): bool}
+        | {vol.Optional(CONF_PV_MODULES): vol.All([str], vol.Length(max=MAX_PV_MODULES))},
     }
 )
 @callback
@@ -517,6 +522,15 @@ def ws_set_energy(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
                 options.pop(key, None)
         elif key == CONF_VEHICLE_NAME:
             options[key] = value.strip()[:40]
+        elif key == CONF_PV_MODULES:
+            modules = list(dict.fromkeys(v.strip() for v in value if v.strip()))
+            for module in modules:
+                if module not in (entry.options.get(key) or []) and not (
+                    connection.user.is_admin or _energy_fits(hass, "pv_power", module)
+                ):
+                    connection.send_error(msg["id"], ERR_INVALID, f"{module} passt hier nicht.")
+                    return
+            options[key] = modules
         elif key in (CONF_PRICE_ENTRY, CONF_PV_FORECAST):
             # Leer: automatisch (der einzige vorhandene Eintrag), „off“: nicht zeigen.
             allowed = {"", "off"} | {

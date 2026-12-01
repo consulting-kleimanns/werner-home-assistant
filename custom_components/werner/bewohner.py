@@ -51,6 +51,7 @@ from .const import (
     DEFAULT_BASELOAD,
     DEFAULT_SETTINGS,
     ENERGY_ENTITY_KEYS,
+    CONF_PV_MODULES,
     CONF_PV_KWP,
     CONF_VEHICLE_NAME,
     EVENT_NOTIFICATION_ACTION,
@@ -138,6 +139,7 @@ class Bewohner:
         data: dict[str, Any] = {key: options.get(key) for key in ENERGY_ENTITY_KEYS}
         data[CONF_PV_KWP] = options.get(CONF_PV_KWP)
         data[CONF_VEHICLE_NAME] = options.get(CONF_VEHICLE_NAME)
+        data[CONF_PV_MODULES] = list(options.get(CONF_PV_MODULES) or [])
         return data
 
     @property

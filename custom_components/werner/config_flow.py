@@ -25,6 +25,8 @@ from .const import (
     CONF_CHARGE_MODE,
     CONF_GRID_ENERGY,
     CONF_GRID_POWER,
+    CONF_HOME_POWER,
+    CONF_PV_MODULES,
     CONF_NAME,
     CONF_NOTIFY,
     CONF_PERSON,
@@ -171,6 +173,10 @@ class WernerOptionsFlow(OptionsFlow):
                 vol.Optional(CONF_GRID_POWER): entity("sensor"),
                 vol.Optional(CONF_GRID_ENERGY): entity("sensor"),
                 vol.Optional(CONF_PV_POWER): entity("sensor"),
+                vol.Optional(CONF_PV_MODULES): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="sensor", device_class="power", multiple=True)
+                ),
+                vol.Optional(CONF_HOME_POWER): entity("sensor"),
                 vol.Optional(CONF_PV_KWP): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0, max=30, step=0.1, unit_of_measurement="kWp",
