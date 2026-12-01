@@ -38,6 +38,10 @@ CONF_GRID_POWER = "grid_power"
 CONF_GRID_ENERGY = "grid_energy"
 CONF_PV_POWER = "pv_power"
 CONF_BATTERY_SOC = "battery_soc"
+# Hausverbrauch gerade (W) und – freiwillig – einzelne Solarmodule
+CONF_HOME_POWER = "home_power"
+CONF_PV_MODULES = "pv_modules"
+MAX_PV_MODULES = 8
 CONF_PV_KWP = "pv_kwp"
 CONF_VEHICLE_NAME = "vehicle_name"
 CONF_VEHICLE_SOC = "vehicle_soc"
@@ -54,6 +58,7 @@ ENERGY_ENTITY_KEYS = (
     CONF_GRID_POWER,
     CONF_GRID_ENERGY,
     CONF_PV_POWER,
+    CONF_HOME_POWER,
     CONF_BATTERY_SOC,
     CONF_VEHICLE_SOC,
     CONF_CHARGE_MODE,

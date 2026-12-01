@@ -38,6 +38,8 @@
           "grid_power": "Leistung aus dem Netz",
           "grid_energy": "Zählerstand",
           "pv_power": "Leistung der Solaranlage",
+          "pv_modules": "Einzelne Solarmodule (freiwillig)",
+          "home_power": "Hausverbrauch gerade",
           "pv_kwp": "Größe der Solaranlage",
           "battery_soc": "Ladestand der Batterie",
           "vehicle_name": "Name des Autos",
@@ -52,7 +54,9 @@
           "grid_power": "Aktuelle Leistung aus dem Netz, z. B. vom Stromzähler.",
           "pv_kwp": "Spitzenleistung des Balkonkraftwerks oder der Dachanlage, für die Sonnen-Schätzung.",
           "charge_mode": "Die Auswahl des Lademodus am Ladepunkt, z. B. von evcc.",
-          "signal_url": "Leer lassen: Werner findet die App „Signal Messenger“ selbst. Sonst z. B. http://app-name:8080."
+          "signal_url": "Leer lassen: Werner findet die App „Signal Messenger“ selbst. Sonst z. B. http://app-name:8080.",
+          "pv_modules": "Leistung je Modul, z. B. die Eingänge PV1 bis PV4 des Speichers. Leer: nur die Summe.",
+          "home_power": "Was das Haus gerade an Strom braucht, z. B. von evcc oder einem Hilfssensor."
         }
       }
     }

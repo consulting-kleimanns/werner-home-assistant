@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.2.0 – 2026-12-01
+
+- **Hausverbrauch gerade:** Neues Feld „Hausverbrauch (gerade)“ in der Energie-Anzeige. „Mein Zuhause“ zeigt dann unter Start und Energie, was das Haus im Moment an Strom braucht.
+- **Sonne je Modul (freiwillig):** Wer einzelne Solarmodule auswählt – zum Beispiel die Eingänge PV1 bis PV4 eines Speichers –, sieht im Bildschirm Energie die Leistung jedes Moduls als Balken. Ein schwaches Modul fällt so sofort auf (Schatten, Schnee, Laub). Ohne Auswahl bleibt es bei der Summe.
+- Beide Felder auch im Optionsdialog der Integration.
+
 ## 1.1.1 – 2026-11-26
 
 - Farben von „Mein Zuhause“ und Logo nach dem Erscheinungsbild von effizientes-heim.de: Violett #381D92 für Knöpfe und Auswahl, Lavendel #F2F2FA als Grund, Tinte #0B0620 für Text. Grün und Rot für „in Ordnung“ und „Hilfe“ bleiben.
