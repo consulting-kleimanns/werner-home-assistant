@@ -37,6 +37,7 @@ from .const import (
     CONF_PRICE_ENTRY,
     CONF_PRICE_MARKUP,
     CONF_PRICE_VAT,
+    CONF_SHOW_PRESENCE,
     CONF_PV_FORECAST,
     CONF_PV_KWP,
     CONF_PV_MODULES,
@@ -472,6 +473,7 @@ def ws_energy(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     current[CONF_PRICE_ENTRY] = entry.options.get(CONF_PRICE_ENTRY, "")
     current[CONF_PRICE_MARKUP] = entry.options.get(CONF_PRICE_MARKUP, 0)
     current[CONF_PRICE_VAT] = entry.options.get(CONF_PRICE_VAT, True)
+    current[CONF_SHOW_PRESENCE] = bool(entry.options.get(CONF_SHOW_PRESENCE, False))
     current[CONF_PV_FORECAST] = entry.options.get(CONF_PV_FORECAST, "")
     connection.send_result(
         msg["id"],
@@ -497,6 +499,7 @@ def ws_energy(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
         | {vol.Optional(CONF_PRICE_ENTRY): str, vol.Optional(CONF_PV_FORECAST): str}
         | {vol.Optional(CONF_PRICE_MARKUP): vol.All(vol.Coerce(float), vol.Range(min=0, max=100))}
         | {vol.Optional(CONF_PRICE_VAT): bool}
+        | {vol.Optional(CONF_SHOW_PRESENCE): bool}
         | {vol.Optional(CONF_PV_MODULES): vol.All([str], vol.Length(max=MAX_PV_MODULES))},
     }
 )
@@ -522,6 +525,8 @@ def ws_set_energy(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
                 options.pop(key, None)
         elif key == CONF_VEHICLE_NAME:
             options[key] = value.strip()[:40]
+        elif key == CONF_SHOW_PRESENCE:
+            options[key] = bool(value)
         elif key == CONF_PV_MODULES:
             modules = list(dict.fromkeys(v.strip() for v in value if v.strip()))
             for module in modules:

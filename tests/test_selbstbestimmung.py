@@ -240,3 +240,28 @@ async def test_hausverbrauch_und_module(hass: HomeAssistant, hass_read_only_user
     assert (await ws.receive_json())["success"]
     await run(hass)
     assert entry.options["pv_modules"] == []
+
+
+async def test_haushalt_anwesenheit_selbst_waehlen(hass: HomeAssistant, hass_read_only_user, hass_read_only_access_token, hass_ws_client, notify_erika) -> None:
+    """Jeder Bewohner entscheidet selbst, ob der Haushalt auf dem Start-Bildschirm steht. Standard: aus."""
+    await _haushalt(hass, hass_read_only_user.id)
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    await ws.send_json_auto_id({"type": "werner/resident/add", "person": PERSON, "name": "Erika"})
+    assert (await ws.receive_json())["success"]
+    await run(hass)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+
+    await ws.send_json_auto_id({"type": "werner/energy", "entry_id": entry.entry_id})
+    res = (await ws.receive_json())["result"]
+    assert res["current"]["show_presence"] is False
+
+    await ws.send_json_auto_id({"type": "werner/resident/energy", "entry_id": entry.entry_id, "values": {"show_presence": True}})
+    assert (await ws.receive_json())["success"]
+    await run(hass)
+    assert entry.options["show_presence"] is True
+    assert entry.runtime_data.show_presence is True
+
+    await ws.send_json_auto_id({"type": "werner/resident/energy", "entry_id": entry.entry_id, "values": {"show_presence": False}})
+    assert (await ws.receive_json())["success"]
+    await run(hass)
+    assert entry.options["show_presence"] is False
