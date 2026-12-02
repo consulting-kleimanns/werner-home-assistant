@@ -11,7 +11,7 @@
  * können zwischen den Bewohnern umschalten. Alle Werte kommen aus den Entitäten
  * der Integration; was nicht eingerichtet ist, wird ausgeblendet oder zeigt „–“.
  */
-const WERNER_UI_VERSION = '1.2.0';
+const WERNER_UI_VERSION = '1.2.1';
 
 const C = {
   bg: '#F2F2FA', ink: '#0B0620', muted: '#5B5670', line: '#DCD9EE', blue: '#381D92', blueBg: '#E4DEFA', blueInk: '#24105F',
@@ -321,6 +321,7 @@ class WernerMeinZuhause extends HTMLElement {
     const tick = this._ui.tab === 'einstellen' && this._ui.sub === 'sensoren' ? Math.floor(Date.now() / 10000) : '';
     const sig = (r ? r.state + JSON.stringify(r.attributes) : '') + ids.concat(en).map((i) => this._h.states[i] && this._h.states[i].state).join('|')
       + (r && this._h.states[r.attributes.person] ? this._h.states[r.attributes.person].state : '')
+      + (r && r.attributes.show_presence ? this._personStates().join('|') : '')
       + JSON.stringify(this._ui) + JSON.stringify(this._tests) + JSON.stringify(this._hh || null) + JSON.stringify(this._src || null) + JSON.stringify(this._en || null) + JSON.stringify(this._sg || null) + JSON.stringify(this._mail || null) + (this._busy ? 'B' : '') + (this._err || '') + (this._log ? this._log.length : -1) + (this._fc ? this._fc.length : 0) + (this._chT || 0) + (this._who || '') + tick;
     if (!force && sig === this._sig) return;
     this._sig = sig;
@@ -433,7 +434,21 @@ class WernerMeinZuhause extends HTMLElement {
     if (this._hasCar()) { const v = e.vehicle_soc ? this._entNum(e.vehicle_soc) : null; tiles.push(`<button type="button" class="tile" data-tab="auto"><span class="l">${esc(e.vehicle_name || 'Auto')}</span><span class="v">${v == null ? 'Laden' : fmtNum(v, '%')}</span><span class="s" style="color:${C.blue};font-weight:700">Ändern ›</span></button>`); }
     return `<header style="display:flex;flex-direction:column;gap:10px"><div class="date">${esc(now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
 <h1 class="big">${gruss}, ${esc(this._r.attributes.resident)}</h1><button type="button" class="pill ${w.cls === 'err' ? 'red' : w.cls}" data-tab="werner">${esc(w.pill)}</button></header>${emp}
-${this._setupCard(true)}${tiles.length ? `<div class="grid2">${tiles.join('')}</div>` : ''}`;
+${this._setupCard(true)}${tiles.length ? `<div class="grid2">${tiles.join('')}</div>` : ''}${this._presenceCard()}`;
+  }
+
+  /* Haushalt: wer ist gerade zu Hause – nur Namen und Zuhause/Abwesend, keine Uhrzeiten, keine Orte */
+  _personStates() { return Object.values(this._h.states).filter((s) => s.entity_id.startsWith('person.')).map((s) => s.entity_id + '=' + s.state).sort(); }
+  _presenceCard() {
+    if (!this._r || !this._r.attributes.show_presence) return '';
+    const people = Object.values(this._h.states).filter((s) => s.entity_id.startsWith('person.'))
+      .sort((a, b) => String(a.attributes.friendly_name || '').localeCompare(String(b.attributes.friendly_name || ''), 'de'));
+    if (!people.length) return '';
+    const rows = people.map((s) => {
+      const st = s.state === 'home' ? ['ok', 'Zuhause'] : (s.state === 'unknown' || s.state === 'unavailable') ? ['grey', 'Unbekannt'] : ['grey', 'Abwesend'];
+      return `<div class="between" style="border-top:1px solid #ECEBF5;padding-top:10px"><span style="font-size:17px;font-weight:700">${esc(s.attributes.friendly_name || s.entity_id)}</span><span class="badge ${st[0]}">${st[1]}</span></div>`;
+    }).join('');
+    return `<section class="card" aria-label="Im Haushalt"><div class="t-m">Im Haushalt</div>${rows}<div class="small">Nur, wer zu Hause ist oder nicht. Keine Uhrzeiten, keine Orte.</div></section>`;
   }
 
   /* ---------- Werner ---------- */
@@ -997,7 +1012,8 @@ ${all.map((o) => `<label style="display:flex;align-items:center;gap:10px;font-we
         + ((e.pv_forecasts || []).length > 1 ? this._srcSel('pv_forecast', 'Sonnen-Vorhersage (Diagramm)', e.pv_forecasts || [], 'Forecast.Solar') : '')
         + sel('battery_soc', 'Batterie (Ladestand)')
         + `<label class="f">Name des Autos<input type="text" maxlength="40" data-f="en_vehicle_name" value="${esc(e.current.vehicle_name || '')}" placeholder="z. B. Mein Auto"></label>`
-        + sel('vehicle_soc', 'Auto-Akku (Ladestand)') + sel('charge_mode', 'Lademodus der Wallbox');
+        + sel('vehicle_soc', 'Auto-Akku (Ladestand)') + sel('charge_mode', 'Lademodus der Wallbox')
+        + `<div class="card" style="padding:14px;gap:8px"><span class="t-m">Haushalt</span><label class="f" style="flex-direction:row;align-items:flex-start;gap:10px"><input type="checkbox" data-f="en_show_presence" ${e.current.show_presence ? 'checked' : ''} style="width:24px;height:24px;flex-shrink:0;margin-top:2px"><span>Auf dem Start-Bildschirm zeigen, wer zu Hause ist<span class="small" style="display:block;font-weight:400">Dort steht dann bei jedem Namen „Zuhause“ oder „Abwesend“. Keine Uhrzeiten und keine Orte. Gilt nur für Sie.</span></span></label></div>`;
     }
     inner += `${this._errBox()}<button type="button" class="btn blue" data-act="energy-save" ${!e || e.error || this._busy ? 'disabled' : ''}>Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>`;
     return this._sheet('Energie-Anzeige', inner);
@@ -1051,6 +1067,7 @@ ${all.map((o) => `<label style="display:flex;align-items:center;gap:10px;font-we
     if (this._en && (this._en.price_entries || []).length) values.price_entry = this._val('en_price_entry');
     if (this._en && (this._en.pv_forecasts || []).length) values.pv_forecast = this._val('en_pv_forecast');
     const vatEl = this.shadowRoot.querySelector('[data-f="en_price_vat"]'); if (vatEl) values.price_vat = vatEl.checked;
+    const prEl = this.shadowRoot.querySelector('[data-f="en_show_presence"]'); if (prEl) values.show_presence = prEl.checked;
     const mk = parseFloat((this._val('en_price_markup_ct') || '').replace(',', '.')); values.price_markup_ct = isNaN(mk) ? 0 : mk;
     if (this.shadowRoot.querySelector('[data-f="en_pv_kwp"]')) { const kwp = parseFloat(this._val('en_pv_kwp').replace(',', '.')); values.pv_kwp = isNaN(kwp) ? 0 : kwp; }
     this._busy = true; this._render(true);

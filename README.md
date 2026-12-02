@@ -48,6 +48,8 @@ resident: person.erika  # nur für Helfer: diesen Bewohner zeigen (optional)
 
 Jeder Bewohner sieht immer nur sich selbst; `resident` gilt nur für Administratoren.
 
+Die Bildschirme „Start“ und „Werner“ gibt es nur, wenn Werner eingeschaltet ist. Ist Werner aus, zeigt die Karte stattdessen „Energie“.
+
 ## Stand der Entwicklung
 
 | Teil | Stand |

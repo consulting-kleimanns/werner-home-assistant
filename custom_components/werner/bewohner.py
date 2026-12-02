@@ -53,6 +53,7 @@ from .const import (
     ENERGY_ENTITY_KEYS,
     CONF_PV_MODULES,
     CONF_PV_KWP,
+    CONF_SHOW_PRESENCE,
     CONF_VEHICLE_NAME,
     EVENT_NOTIFICATION_ACTION,
     MORNING_FROM_HOUR,
@@ -141,6 +142,11 @@ class Bewohner:
         data[CONF_VEHICLE_NAME] = options.get(CONF_VEHICLE_NAME)
         data[CONF_PV_MODULES] = list(options.get(CONF_PV_MODULES) or [])
         return data
+
+    @property
+    def show_presence(self) -> bool:
+        """Zeigt dieser Bewohner, wer im Haushalt gerade zu Hause ist?"""
+        return bool(self.entry.options.get(CONF_SHOW_PRESENCE, False))
 
     @property
     def busy(self) -> bool:

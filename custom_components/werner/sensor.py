@@ -62,6 +62,7 @@ class StatusSensor(WernerEntity, SensorEntity, RestoreEntity):
             "sources": b.sources,
             "baseload_w": b.baseload,
             "energy": b.energy,
+            "show_presence": b.show_presence,
         }
 
 

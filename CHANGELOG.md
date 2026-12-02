@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.2.1 – 2026-12-02
+
+- **Haushalt auf dem Start-Bildschirm (freiwillig):** Wer das unter „Was hier angezeigt wird“ einschaltet, sieht auf dem Start-Bildschirm, wer im Haushalt zu Hause ist und wer abwesend ist. Nur Namen und „Zuhause“ oder „Abwesend“ – keine Uhrzeiten, keine Orte. Jeder Bewohner entscheidet für sich; Standard ist aus.
+- Die Anzeige aktualisiert sich, sobald jemand zu Hause ankommt oder geht.
+- Die README erklärt: Ist Werner ausgeschaltet, zeigt die Karte den Bildschirm Energie statt Start.
+
 ## 1.2.0 – 2026-12-01
 
 - **Hausverbrauch gerade:** Neues Feld „Hausverbrauch (gerade)“ in der Energie-Anzeige. „Mein Zuhause“ zeigt dann unter Start und Energie, was das Haus im Moment an Strom braucht.

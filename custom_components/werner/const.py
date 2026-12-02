@@ -50,6 +50,8 @@ CONF_CHARGE_MODE = "charge_mode"
 CONF_PRICE_ENTRY = "price_entry"
 CONF_PRICE_MARKUP = "price_markup_ct"
 CONF_PRICE_VAT = "price_vat"
+# Haushalt-Anwesenheit (Zuhause/Abwesend) auf dem Start-Bildschirm – jeder Bewohner selbst
+CONF_SHOW_PRESENCE = "show_presence"
 CONF_PV_FORECAST = "pv_forecast"
 # Von Werner selbst angelegter Forecast.Solar-Eintrag
 CONF_PV_OWN = "pv_own_entry"
