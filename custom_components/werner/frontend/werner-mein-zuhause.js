@@ -499,6 +499,7 @@ ${tip ? `<div class="box ${tip.cls || 'grey'}" style="border-radius:16px;padding
 <section aria-label="Meine Geräte" style="display:flex;flex-direction:column;gap:10px"><div class="t-l">Meine Geräte</div>
 ${devices.map((g) => `<div class="card" style="padding:14px;gap:6px"><div class="between" style="align-items:baseline"><span class="t-m">${esc(g[0])}</span><span class="small">${esc(g[1])}</span></div><div class="txt"><b>Beste Zeit:</b> ${esc(bestTime)}</div><span class="badge ${g[2] ? 'info' : 'grey'}">${g[2] ? 'Steuert evcc automatisch' : 'Tipp – Sie schalten selbst ein'}</span></div>`).join('')}
 </section><div class="small">Sonnenstrom ist eine grobe Schätzung aus der Wettervorhersage.</div>
+${this._presenceCard()}
 <button type="button" class="btn" style="min-height:52px;color:${C.blue}" data-act="energy">Was hier angezeigt wird – ändern</button>`;
   }
 
